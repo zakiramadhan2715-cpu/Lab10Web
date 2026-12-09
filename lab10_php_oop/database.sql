@@ -1,10 +1,15 @@
 CREATE DATABASE IF NOT EXISTS latihan_oop;
 USE latihan_oop;
 
+-- Skema users (Praktikum 10 + kolom autentikasi Praktikum 11)
+-- Instalasi BARU: file ini sudah cukup.
+-- Database LAMA (tabel users sudah ada): jalankan migrasi_praktikum11.sql.
 CREATE TABLE IF NOT EXISTS users (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nama VARCHAR(100) NOT NULL,
-    email VARCHAR(120) NOT NULL UNIQUE
+    email VARCHAR(120) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    role VARCHAR(20) NOT NULL DEFAULT 'user'
 );
 
 CREATE TABLE IF NOT EXISTS kategori (

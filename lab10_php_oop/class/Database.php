@@ -54,9 +54,47 @@ class Database
         return $this->select("SELECT id, nama, email FROM users ORDER BY id");
     }
 
+    /**
+     * Dipakai Latihan 3 (users.php). Sejak Praktikum 11, kolom password_hash wajib diisi,
+     * sehingga akun dari halaman ini diberi hash acak (tidak bisa dipakai login).
+     * Untuk akun yang bisa login gunakan registerUser().
+     */
     public function insertUser($nama, $email)
     {
-        return $this->run("INSERT INTO users (nama, email) VALUES (?, ?)", "ss", [$nama, $email]) > 0;
+        $hash = password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT);
+        return $this->run(
+            "INSERT INTO users (nama, email, password_hash, role) VALUES (?, ?, ?, 'user')",
+            "sss", [$nama, $email, $hash]
+        ) > 0;
+    }
+
+    /* ---------- AUTENTIKASI (Praktikum 11) ---------- */
+
+    public function findUserByEmail($email)
+    {
+        $stmt = $this->conn->prepare(
+            "SELECT id, nama, email, password_hash, role
+             FROM users WHERE email = ? LIMIT 1"
+        );
+        $stmt->bind_param("s", $email);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $row = $result->fetch_assoc() ?: null;
+        $stmt->close();
+        return $row;
+    }
+
+    public function registerUser($nama, $email, $passwordHash)
+    {
+        $role = "user"; // role selalu 'user'; admin hanya diatur lewat phpMyAdmin
+        $stmt = $this->conn->prepare(
+            "INSERT INTO users (nama, email, password_hash, role)
+             VALUES (?, ?, ?, ?)"
+        );
+        $stmt->bind_param("ssss", $nama, $email, $passwordHash, $role);
+        $ok = $stmt->execute();
+        $stmt->close();
+        return $ok;
     }
 
     public function deleteUser($id)

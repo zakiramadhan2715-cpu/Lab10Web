@@ -1,4 +1,6 @@
-# Jawaban Praktikum 10 - PHP OOP dan Framework Modular
+# Jawaban Praktikum 10 dan 11
+
+# Bagian A - Praktikum 10: PHP OOP dan Framework Modular
 
 ## Latihan 3 - Nomor 6: Mengapa input tidak boleh langsung digabung ke string SQL?
 Input pengguna bisa berisi sintaks SQL yang ikut dieksekusi (SQL injection).
@@ -47,7 +49,7 @@ diperlakukan sebagai data, bukan perintah SQL.
 | Redirect gagal karena template sudah mengirim output | `ob_start()` di awal `index.php`; `redirect()` membersihkan buffer sebelum `header()`. |
 | `.htaccess` tidak berfungsi | Aktifkan `mod_rewrite`, set `AllowOverride All`, sesuaikan `RewriteBase`, restart Apache. |
 
-## Checklist Screenshot Laporan
+## Checklist Screenshot Laporan (Praktikum 10)
 - [x] `mobil.php` (class Mobil + hasil)
 - [x] `class/Form.php` dan `form_input.php` (penggunaan Form) + hasil `terima.php`
 - [x] `test_koneksi.php` (koneksi database)
@@ -57,3 +59,41 @@ diperlakukan sebagai data, bukan perintah SQL.
 - [x] Hasil uji CRUD artikel dan kategori (tambah, ubah, hapus)
 - [x] Halaman 404 (`/lab10_php_oop/admin/rahasia`)
 - [ ] Repository GitHub `Lab10Web` + URL dikirim ke eCampus
+
+
+---
+
+# Bagian B - Praktikum 11: Autentikasi dan Manajemen Sesi
+
+## Pertanyaan Pemahaman
+1. **Autentikasi vs otorisasi.** Autentikasi memastikan *siapa* pengguna (email + password). Otorisasi menentukan *apa yang boleh*
+   dilakukan pengguna itu (mis. hanya admin boleh mengelola kategori).
+2. **Mengapa password tidak disimpan sebagai teks biasa.** Jika database bocor atau dibaca orang yang tidak berhak,
+   semua password langsung terbaca, dan banyak orang memakai password yang sama di layanan lain. Yang disimpan cukup hash satu arah.
+3. **`password_hash()` vs `password_verify()`.** `password_hash()` membuat hash (dengan salt acak) saat registrasi.
+   `password_verify($password, $hash)` memeriksa apakah password yang diketik cocok dengan hash tersimpan saat login. Hash tidak bisa dibalik.
+4. **Fungsi `session_start()`.** Memulai atau melanjutkan session (membaca cookie ID session dan memuat `$_SESSION`).
+   Harus dipanggil sebelum output apa pun karena ia mengirim header (cookie); jika sudah ada output muncul error "headers already sent".
+5. **`session_regenerate_id(true)` setelah login.** Mengganti ID session lama dengan yang baru dan menghapus yang lama, untuk mencegah
+   *session fixation* (penyerang memaksa korban memakai ID session yang sudah diketahui penyerang).
+6. **Data layak disimpan di session.** Data identitas non-rahasia secukupnya: `id`, `nama`, `email`, `role`.
+   Jangan simpan password atau `password_hash`.
+7. **Mengapa dashboard diperiksa di sisi server.** Semua yang berjalan di browser dapat dimanipulasi atau dilewati;
+   server adalah satu-satunya tempat yang bisa dipercaya untuk memutuskan akses. Karena itu `Auth::requireLogin()` dipanggil di router.
+8. **Menyembunyikan menu vs membatasi route.** Menyembunyikan menu hanya mengubah tampilan; pengguna tetap dapat mengetik URL langsung.
+   Pembatasan route (`protectedRoutes`, `requireRole`) benar-benar menolak request di server.
+9. **Mengapa role tidak boleh dipilih bebas saat registrasi.** Siapa pun bisa mendaftar sebagai admin dan mendapat hak penuh
+   (eskalasi hak akses). Role diset tetap `user` di `registerUser()`; admin diatur lewat database.
+10. **Alur login hingga dashboard.** Browser mengirim email + password (POST + CSRF) -> router memuat `auth/login` ->
+    `findUserByEmail()` mengambil akun dengan prepared statement -> `password_verify()` memeriksa hash ->
+    `session_regenerate_id(true)` dan `$_SESSION["user"]` diisi -> redirect ke `dashboard/index` -> router memeriksa
+    `Auth::requireLogin()` -> `module/dashboard/index.php` menampilkan data dari session (dengan `htmlspecialchars`).
+
+## Kendala dan Solusi (Praktikum 11)
+| Kendala | Solusi |
+|---|---|
+| Insert dari `users.php` (Latihan 3) gagal setelah kolom `password_hash` dibuat `NOT NULL` | `insertUser()` diperbarui agar mengisi `password_hash` (hash acak) dan `role` `user`; Latihan 3 tetap berjalan. |
+| Redirect di `Auth::requireLogin()` memakai URL tetap `/Lab10Web/` pada contoh modul, padahal folder project `lab10_php_oop` | Memakai helper `redirect()` dan `BASE_URL` yang sudah ada di `index.php`, sehingga bebas dari nama folder. |
+| Contoh `index.php` di modul tidak memuat route kategori, hapus, dan helper project | `index.php` Praktikum 10 dipertahankan; hanya `Auth`, route auth/dashboard, `protectedRoutes`, dan `adminRoutes` yang ditambahkan. |
+| Tabel `users` lama tidak punya kolom baru dan bisa sudah berisi data | `database.sql` untuk instalasi baru dan `migrasi_praktikum11.sql` (langkah bertahap: kolom nullable, isi hash, ubah NOT NULL). |
+| Logout lewat link GET rawan dipicu situs lain | Logout memakai POST + token CSRF (helper `csrf_valid()` yang sudah ada); pesan "Anda telah logout" dibawa lewat parameter URL `?logout=1` karena session lama sudah dihapus. |

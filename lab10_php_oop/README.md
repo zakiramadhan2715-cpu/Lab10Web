@@ -1,101 +1,189 @@
-# Lab10Web - PHP OOP dan Framework Modular
+# Lab10Web - PHP OOP, Framework Modular, dan Autentikasi
+
+Praktikum Pemrograman Web: **Praktikum 10** (PHP OOP dan framework modular) dilanjutkan **Praktikum 11**
+(autentikasi dan manajemen sesi) pada project yang sama.
 
 ## Deskripsi
-Aplikasi PHP OOP dengan struktur modular: class library (`Form`, `Database`), front controller + router
-berbasis whitelist, template bersama, dan modul CRUD **artikel** serta **kategori**.
-Latihan 1-3 dan pengayaan tersedia sebagai halaman terpisah di root project.
+Aplikasi PHP berstruktur modular: class library (`Form`, `Database`, `Auth`), front controller + router
+berbasis whitelist, template bersama, modul CRUD **artikel** dan **kategori**, serta fitur autentikasi:
+registrasi, login, logout, dashboard, profil, pembatasan akses route, dan role admin.
 
-## Kebutuhan Perangkat
-- PHP 8.1+ (ekstensi `mysqli`, `mysqlnd`) dan Apache dengan `mod_rewrite` (XAMPP/Laragon)
+## Kebutuhan
+- PHP 8.1+ (ekstensi `mysqli` dan `mysqlnd`)
+- Apache dengan `mod_rewrite` (XAMPP/Laragon)
 - MySQL/MariaDB
 - Browser dan Visual Studio Code
 
-## Instalasi
-1. Salin folder `lab10_php_oop` ke docroot (`C:\xampp\htdocs\`).
-2. Jalankan Apache dan MySQL.
-3. Pastikan `AllowOverride All` aktif untuk docroot (`httpd.conf`) agar `.htaccess` terbaca, lalu restart Apache.
+## Cara Menjalankan
+1. Salin folder `lab10_php_oop` ke `C:\xampp\htdocs\`.
+2. Jalankan **Apache** dan **MySQL** dari XAMPP Control Panel.
+3. Pastikan `AllowOverride All` aktif agar `.htaccess` terbaca, lalu restart Apache.
+4. Siapkan database (lihat bagian berikut).
+5. Buka `http://localhost/lab10_php_oop/`.
+
+Jika nama folder project bukan `lab10_php_oop`, ubah `RewriteBase` di `.htaccess`.
 
 ## Konfigurasi Database
-1. Buka phpMyAdmin > tab **SQL**, tempel isi `database.sql`, lalu jalankan.
-   (Atau import file tersebut.)
-2. Sesuaikan `config.php` bila kredensial berbeda:
+1. Buka phpMyAdmin, tab **SQL**, tempel isi `database.sql`, lalu jalankan.
+   File ini membuat database `latihan_oop` beserta tabel `users`, `kategori`, dan `artikel`.
+2. **Jika database Praktikum 10 sudah ada** (tabel `users` hanya berisi id, nama, email), jalankan
+   `migrasi_praktikum11.sql` satu kali pada database `latihan_oop`.
+3. Sesuaikan `config.php` jika kredensial berbeda:
    ```php
    $config = ["host" => "localhost", "username" => "root", "password" => "", "db_name" => "latihan_oop"];
    ```
-3. Jika folder project bukan `lab10_php_oop`, ubah `RewriteBase` di `.htaccess`.
+
+### Perubahan skema tabel `users` (Praktikum 11)
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| `id` | INT, PK, AUTO_INCREMENT | |
+| `nama` | VARCHAR(100), NOT NULL | |
+| `email` | VARCHAR(120), NOT NULL, **UNIQUE** | |
+| `password_hash` | VARCHAR(255), NOT NULL | **baru**, hasil `password_hash()`, bukan password asli |
+| `role` | VARCHAR(20), NOT NULL, default `user` | **baru**, `user` atau `admin` |
+
+Registrasi publik selalu membuat role `user`; form registrasi tidak punya pilihan role.
+Untuk membuat admin, jalankan di phpMyAdmin:
+```sql
+UPDATE users SET role = 'admin' WHERE email = 'admin@example.com';
+```
+Setelah role diubah, login ulang agar session membaca role yang baru.
 
 ## Struktur Folder
 ```
 lab10_php_oop/
-├── .htaccess            # URL rewrite + proteksi config.php
-├── config.php           # konfigurasi database
-├── database.sql         # skema: users, kategori, artikel
-├── index.php            # front controller + router (whitelist)
-├── class/               # Form.php, Database.php
+├── .htaccess                 # URL rewrite ke index.php + proteksi config.php, *.sql, *.md
+├── config.php                # konfigurasi database
+├── database.sql              # skema: users, kategori, artikel
+├── migrasi_praktikum11.sql   # migrasi tabel users lama (+ password_hash, role)
+├── index.php                 # front controller + router whitelist + helper
+├── class/
+│   ├── Database.php          # koneksi + CRUD (+ findUserByEmail, registerUser)
+│   ├── Form.php              # pembuat form
+│   └── Auth.php              # [P11] check, user, requireLogin, requireRole
 ├── module/
-│   ├── artikel/         # index, tambah, ubah, hapus (+ _form.php helper)
-│   └── kategori/        # index, tambah, ubah, hapus (+ _form.php helper)
-├── template/            # header.php, sidebar.php, footer.php
-├── mobil.php            # class Mobil (bagian 2.2)
-├── mahasiswa.php        # Latihan 1
-├── form_input.php, terima.php   # Latihan 2
-├── test_koneksi.php, users.php  # Latihan 3
-└── produk.php           # Pengayaan A
+│   ├── artikel/              # index, tambah, ubah, hapus
+│   ├── kategori/             # index, tambah, ubah, hapus (khusus admin)
+│   ├── auth/                 # [P11] register, login, logout
+│   └── dashboard/            # [P11] index, profil
+├── template/                 # header.php, sidebar.php, footer.php
+├── screenshots/              # gambar hasil pengujian
+├── mobil.php, mahasiswa.php, produk.php        # latihan class dan object
+├── form_input.php, terima.php                  # latihan class Form
+└── test_koneksi.php, users.php                 # latihan class Database
 ```
 
 ## Daftar Route
-| URL | Keterangan |
-|---|---|
-| `/lab10_php_oop/` | default, sama dengan `artikel/index` |
-| `/lab10_php_oop/artikel/index` | daftar artikel |
-| `/lab10_php_oop/artikel/tambah` | form tambah artikel |
-| `/lab10_php_oop/artikel/ubah?id=N` | form ubah artikel |
-| `/lab10_php_oop/artikel/hapus` | hapus (POST + token CSRF) |
-| `/lab10_php_oop/kategori/index` | daftar kategori |
-| `/lab10_php_oop/kategori/tambah` | form tambah kategori |
-| `/lab10_php_oop/kategori/ubah?id=N` | form ubah kategori |
-| `/lab10_php_oop/kategori/hapus` | hapus (POST + token CSRF) |
-| URL lain | halaman 404 |
+| URL | Keterangan | Akses |
+|---|---|---|
+| `/lab10_php_oop/` | default, sama dengan `artikel/index` | publik |
+| `/artikel/index` | daftar artikel | publik |
+| `/artikel/tambah` | tambah artikel | login |
+| `/artikel/ubah?id=N` | ubah artikel | login |
+| `/artikel/hapus` | hapus artikel (POST + token CSRF) | login |
+| `/kategori/index` | daftar kategori | **admin** |
+| `/kategori/tambah` | tambah kategori | **admin** |
+| `/kategori/ubah?id=N` | ubah kategori | **admin** |
+| `/kategori/hapus` | hapus kategori (POST + token CSRF) | **admin** |
+| `/auth/register` | registrasi | publik |
+| `/auth/login` | login | publik |
+| `/auth/logout` | logout (POST + token CSRF) | login |
+| `/dashboard/index` | dashboard | login |
+| `/dashboard/profil` | profil (nama, email, role dari session) | login |
+| URL lain | halaman 404 | - |
 
-## Langkah Pengujian
-1. `test_koneksi.php` menampilkan "Koneksi database berhasil."
-2. Buka `/lab10_php_oop/kategori/index`, tambah, ubah, hapus kategori; tambah nama sama harus ditolak.
-3. Buka `/lab10_php_oop/artikel/tambah`: kirim kosong (error per field, input tidak hilang), lalu isi lengkap (tersimpan).
-4. Ubah artikel, pastikan data lama terisi di form (termasuk kategori, status, tag) dan tersimpan.
-5. Uji karakter khusus: judul `O'Reilly "PHP" <b>test</b>` harus tersimpan dan tampil apa adanya (tidak menjadi tebal).
-6. Hapus artikel dan hapus kategori (artikel terkait menjadi "-").
-7. `/lab10_php_oop/admin/rahasia`, `/lab10_php_oop/artikel/xyz`, dan `/lab10_php_oop/artikel/ubah?id=9999` harus menampilkan 404.
-8. `/lab10_php_oop/module/artikel/index.php` dan `/lab10_php_oop/config.php` harus menghasilkan 403.
+Tamu yang membuka route login-only dialihkan ke `/auth/login`. User biasa yang membuka route admin
+mendapat **403**. Pemeriksaan dilakukan di sisi server (router), bukan hanya dengan menyembunyikan menu.
 
-## Kendala dan Solusi
-Lihat `JAWABAN.md` bagian "Kendala dan Solusi".
+## Fitur Keamanan
+- Password disimpan dengan `password_hash()` dan diperiksa dengan `password_verify()`.
+- Semua query memakai prepared statement.
+- `session_regenerate_id(true)` setelah login; session dan cookie dihapus saat logout.
+- Pesan gagal login bersifat umum (tidak membocorkan apakah email terdaftar).
+- Token CSRF pada form dan pada operasi yang mengubah data (logout, hapus).
+- Output ditampilkan dengan `htmlspecialchars()`.
+- Router memakai whitelist; `config.php`, `class/`, `module/`, dan `template/` tidak bisa dibuka langsung.
+
+## Akun Uji
+Password asli tidak disimpan di repository. Buat akun lewat halaman registrasi.
+
+| Email | Role | Cara membuat |
+|---|---|---|
+| `nama5@gmail.com` | user | daftar di `/auth/register` |
+| `zakiramadhan2715@gmail.com` | admin | daftar di `/auth/register`, lalu jalankan `UPDATE ... role = 'admin'` |
+
+## Skenario Pengujian Praktikum 11
+| No | Skenario | Hasil yang diharapkan |
+|---|---|---|
+| 1 | Akses `/auth/register` | Form registrasi tampil |
+| 2 | Registrasi data kosong / email tidak valid | Ditolak validasi server |
+| 3 | Password kurang dari 8 karakter | Ditolak |
+| 4 | Email sudah digunakan | Pesan "Email sudah terdaftar" |
+| 5 | Registrasi valid | Tersimpan; `password_hash` berawalan `$2y$` |
+| 6 | Login password salah | Ditolak dengan pesan umum |
+| 7 | Login benar | Session dibuat, dashboard terbuka |
+| 8 | Akses dashboard tanpa login | Dialihkan ke `/auth/login` |
+| 9 | Refresh dashboard | Status login tetap aktif |
+| 10 | Logout lalu akses dashboard | Muncul "Anda telah logout.", akses dashboard ditolak |
+| 11 | Akses route tak terdaftar | 404 |
+| 12 | User biasa membuka `/kategori/index` | 403 |
 
 ## Screenshot Hasil Pengujian
-Gambar ada di folder `screenshots/` (dikelompokkan per bagian praktikum).
 
-### 1. Class dan Object (Mobil, Mahasiswa, Produk)
+### Praktikum 11
+
+**Struktur direktori**
+
+![Struktur class](screenshots/10a-struktur-class.png)
+![Struktur auth](screenshots/10b-struktur-auth.png)
+![Struktur dashboard](screenshots/10c-struktur-dashboard.png)
+![Struktur template](screenshots/10d-struktur-template.png)
+
+**Registrasi**
+
+![Registrasi berhasil](screenshots/11-registrasi-berhasil.png)
+
+**Hash password di database**
+
+![Hash password](screenshots/12-hash-password.png)
+
+**Login dan dashboard**
+
+![Dashboard admin](screenshots/14-dashboard-admin.png)
+![Dashboard user](screenshots/15-dashboard-user.png)
+
+**Logout**
+
+![Logout](screenshots/18-logout.png)
+
+**Akses dashboard tanpa login**
+
+![Akses tanpa login](screenshots/19-akses-tanpa-login.png)
+
+**Pengujian role**
+
+![Kategori admin](screenshots/16-kategori-admin.png)
+![403 user biasa](screenshots/17-403-user.png)
+
+### Praktikum 10
+
 ![Class dan Object](screenshots/01-class-object.jpg)
-
-### 2. Class Form
 ![Class Form](screenshots/02-class-form.jpg)
-
-### 3. Class Database dan Koneksi
 ![Class Database](screenshots/03-class-database.jpg)
-
-### 4. Latihan 3 - Operasi Database (users)
 ![Users](screenshots/04-latihan3-users.jpg)
-
-### 5. Struktur Direktori dan Template
 ![Struktur dan Template](screenshots/05-struktur-template.jpg)
-
-### 6. Router dan .htaccess
 ![Router](screenshots/06-router-htaccess.jpg)
-
-### 7. Hasil Uji CRUD Kategori
 ![CRUD Kategori](screenshots/07-crud-kategori.jpg)
-
-### 8. Hasil Uji CRUD Artikel
 ![CRUD Artikel](screenshots/08-crud-artikel.jpg)
-
-### 9. Halaman 404 dan Proteksi 403
 ![404 dan 403](screenshots/09-404-dan-403.jpg)
+
+## Kendala dan Solusi (Praktikum 11)
+| Kendala | Solusi |
+|---|---|
+| Insert dari `users.php` (Latihan 3) gagal setelah `password_hash` dibuat `NOT NULL` | `insertUser()` diperbarui agar mengisi `password_hash` (hash acak) dan `role` `user`. |
+| Redirect memakai URL tetap `/Lab10Web/`, padahal folder project `lab10_php_oop` | Memakai helper `redirect()` dan `BASE_URL` di `index.php` sehingga tidak bergantung nama folder. |
+| Pesan "Anda telah logout" tidak muncul karena session lama sudah dihapus | Pesan dibawa lewat parameter URL `?logout=1` dan ditampilkan di halaman login. |
+| `UPDATE users SET role = 'admin'` menghasilkan "0 rows affected" | Email contoh belum terdaftar; akun dibuat dulu lewat registrasi, lalu query dijalankan dengan email yang benar. |
+| Tabel `users` lama tidak punya kolom baru | `database.sql` untuk instalasi baru dan `migrasi_praktikum11.sql` untuk database lama. |
+
+Jawaban pertanyaan pemahaman ada di `JAWABAN.md`.

@@ -1,0 +1,14 @@
+# Front controller: semua URL yang bukan file/direktori nyata diteruskan ke index.php/<path>
+# Sesuaikan RewriteBase dengan nama folder project di htdocs.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /lab10_php_oop/
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^(.*)$ index.php/$1 [L,QSA]
+</IfModule>
+
+# Berkas sensitif tidak boleh dibuka lewat browser
+<FilesMatch "^(config\.php|.*\.sql|.*\.md)$">
+    Require all denied
+</FilesMatch>
